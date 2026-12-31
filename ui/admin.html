@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Shared locations · New Year 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050e25;color:#fff8e9;font:1rem/1.5 system-ui,sans-serif}
+header{background:linear-gradient(90deg,#061231fa 0%,#061334dc 38%,#07194233 95%),url(ILLUSTRATION) center 85%/cover;border-bottom:1px solid #24385e}
+.wrap{width:min(1200px,92vw);margin:auto}
+.top,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.top{padding:25px 0 42px}
+button,a{font:inherit;font-size:.94rem;font-weight:550;color:#fff7de;background:#0d2047c9;border:1px solid #445574;border-radius:28px;padding:10px 18px;text-decoration:none;cursor:pointer;min-height:44px}
+button:disabled{opacity:.6;cursor:wait}button:hover,a:hover{background:#283c61}
+.brand{color:#ffdf98;display:flex;align-items:center;gap:12px;font-size:.875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 3px #061231}
+h1{font:400 clamp(2.3rem,5vw,4rem)/1.14 Georgia,serif;letter-spacing:-.03em;margin:0}
+p{margin:10px 0 0;color:#c6d2e5}
+header p{padding-bottom:38px;color:white;text-shadow:0 1px 5px #041233;max-width:540px}
+main{padding:32px 0}
+.panel{border:1px solid #25375b;background:#0b1936;border-radius:22px;overflow:hidden}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start}
+h2{font-weight:550;font-size:1.22rem;margin:0;letter-spacing:-.02em}
+.line{padding:22px 24px}
+#total{color:#ffdb88;font-variant-numeric:tabular-nums}
+#map{width:100%;display:block;overflow:visible}
+.world{padding:10px 16px 25px;background-image:linear-gradient(#17315a45 1px,transparent 1px),linear-gradient(90deg,#17315a45 1px,transparent 1px);background-size:8.333% 16.66%}
+#land{fill:#304e7d;stroke:#142e57;stroke-width:.8}
+#land path:hover{fill:#4873a8}
+.meta{font-size:.875rem;color:#aebfdb}
+.last{border-top:1px solid #25375b;padding:16px 24px;display:flex;align-items:center;gap:8px}
+.last:before{content:'';display:block;background:#ffdc8e;width:9px;height:9px;border-radius:50%}
+#refresh{background:#ffe1a0;color:#091635;border:0;padding:9px 20px}
+#refresh:hover{background:#ffefc7}
+#entries{max-height:58vh;overflow:auto}
+article{padding:20px 24px;border-top:1px solid #25375b}
+article.selected{background:#162a50;box-shadow:inset 3px 0 #ffdc8e}
+article p{margin:6px 0;overflow-wrap:anywhere}
+article strong{color:#ffe4a6;font-size:1.02rem;font-variant-numeric:tabular-nums}
+article .line{padding:12px 0 0}
+.remove{color:#ffc5bc;background:none;border-color:transparent}
+#feedback{font-size:.9rem;color:#ffcfbb;margin:0 0 18px}
+#feedback:empty{display:none}
+#empty{text-align:center;border-top:1px solid #25375b;min-height:270px;padding:55px 18px}
+#empty svg{margin-bottom:14px}
+#empty h3{font-size:1.12rem;margin:0;font-weight:550}
+#empty p{max-width:315px;margin:8px auto 0;line-height:1.6}
+footer{margin:22px 4px 0}
+@media(max-width:870px){.grid{grid-template-columns:1fr}#entries{max-height:none}.top{padding-bottom:36px}.line{padding:18px}.brand{font-size:.8rem}.top a{padding:9px 12px}main{padding-top:18px}header p{padding-bottom:26px}#empty{min-height:0;padding:30px 18px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><span class="brand"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0"/></svg>2027 · Admin</span><div><a href="/">View greeting</a> <button id="logout">Sign out</button></div></div>
+<h1>Shared locations</h1>
+<p>Only visitors who choose to send a location appear here. Live locations update about every 5 seconds. One-time shares expire in 24 hours.</p>
+</div></header>
+<main class="wrap">
+<div id="feedback" role="alert"></div>
+<div class="grid">
+<section class="panel">
+<div class="line"><h2>World map</h2><span class="meta" id="updated"></span></div>
+<div class="world"><svg id="map" role="img" aria-label="World map of shared locations" viewBox="0 0 1000 500"><g id="land">WORLD_PATHS</g><g id="pins"></g></svg></div>
+<div class="last meta">Shared location <span aria-hidden="true">·</span> Map data from Natural Earth</div>
+</section>
+<section class="panel">
+<div class="line"><h2>Active shares <span id="total"></span></h2><button id="refresh">Refresh</button></div>
+<div id="empty" hidden>
+<svg width="42" height="42" viewBox="0 0 24 24" stroke="#ffdf98" stroke-width="1.3" fill="none" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+<h3>No locations shared yet</h3>
+<p>Visitors can choose whether to send a point or start a live session.</p></div>
+<div id="entries"></div>
+</section>
+</div>
+<footer class="meta">Coordinates are shown as latitude and longitude. Accuracy is the device’s estimate. Times are shown in your local time zone.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let items=[],now=0,at=0,current='',loading=false;
+const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function draw(){
+ $('total').textContent='('+items.length+')';$('empty').hidden=items.length!==0;
+ $('pins').replaceChildren();$('entries').replaceChildren();
+ for(const item of items){
+  const {lat,lon,accuracy,shared_at,expires_at,id,mode}=item;
+  const entry=document.createElement('article');
+  const point=lat.toFixed(6)+', '+lon.toFixed(6);
+  entry.innerHTML='<strong></strong><p></p><p class="meta"></p><div class="line"><button class="find">Show on map</button><button class="remove">Delete</button></div>';
+  entry.querySelector('strong').textContent=point;
+  entry.querySelector('p').textContent='Estimated accuracy ±'+Math.ceil(accuracy).toLocaleString()+' m';
+  entry.querySelector('.meta').textContent=mode==='live'?'Live · Updated '+new Date(shared_at).toLocaleTimeString()+' · Latest point only':'One-time · '+date(shared_at)+' · Expires '+date(expires_at);
+  const pin=document.createElementNS('http://www.w3.org/2000/svg','g');
+  pin.setAttribute('transform','translate('+((lon+180)*1000/360)+' '+((90-lat)*500/180)+')');
+  pin.innerHTML='<circle r="18" fill="#ffcf6d" opacity=".22"/><circle r="8" fill="#ffda88" stroke="#08142e" stroke-width="3"/>';
+  if(current===id){entry.className='selected';pin.innerHTML+='<circle r="23" fill="none" stroke="#fff6cf" stroke-width="3"/>'}
+  pin.style.cursor='pointer';
+  pin.onclick=()=>{current=id;draw();$('entries').children[items.indexOf(item)].scrollIntoView({block:'nearest'})};
+  $('pins').append(pin);
+  entry.querySelector('.find').onclick=()=>{current=id;draw();$('map').scrollIntoView({block:'nearest'})};
+  entry.querySelector('.remove').onclick=async()=>{
+   if(loading||!confirm('Delete this shared location permanently?'))return;
+   loading=true;$('refresh').disabled=true;
+   try{
+    const res=await fetch('/api/admin/shares/'+id,{method:'DELETE',headers:{'X-Greeting-Action':'location'}});
+    if(res.status===401){location.replace('/admin');return}if(!res.ok)throw Error();
+    items=items.filter(row=>row.id!==id);draw();$('feedback').textContent='';
+   }catch{$('feedback').textContent='Could not confirm deletion. Refresh and try again.'}
+   finally{loading=false;$('refresh').disabled=false}
+  };
+  $('entries').append(entry);
+ }
+}
+async function load(){
+ if(loading)return;
+ loading=true;$('refresh').disabled=true;$('feedback').textContent='';
+ try{
+  const res=await fetch('/api/admin/shares',{cache:'no-store'});
+  if(res.status===401){location.replace('/admin');return}if(!res.ok)throw Error();
+  const data=await res.json();now=data.now;at=Date.now();items=data.items;draw();
+  $('updated').textContent='Updated '+new Date(now).toLocaleTimeString();
+ }catch{
+  items=[];draw();$('empty').hidden=true;$('updated').textContent='Unavailable';
+  $('feedback').textContent='Could not load locations. Check the Supabase connection and refresh.';
+ }finally{loading=false;$('refresh').disabled=false}
+}
+$('logout').onclick=async()=>{
+ const res=await fetch('/api/admin/logout',{method:'POST',headers:{'X-Greeting-Action':'location'}});
+ if(res.ok)location.replace('/admin');else $('feedback').textContent='Unable to sign out. Please retry.';
+};
+window.addEventListener('pagehide',()=>{items=[];draw()});
+$('refresh').onclick=load;
+setInterval(()=>{const active=items.filter(i=>i.expires_at>now+Date.now()-at);if(items.length!==active.length){items=active;draw()}},1000);
+setInterval(()=>{if(!document.hidden)load()},5000);
+window.addEventListener('pageshow',load);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+</script></body></html>

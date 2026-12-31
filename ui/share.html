@@ -1,0 +1,172 @@
+<dialog id="locationBox" data-step="1" aria-labelledby="locationTitle" aria-describedby="info privacy">
+<!-- invitation -->
+<h2 id="locationTitle" tabindex="-1">Enable sound?</h2>
+<p id="info">Play a festive chime. You can mute it anytime.</p>
+<p class="note" id="privacy"></p>
+<p role="status" aria-live="polite" id="statusText"></p>
+<div class="actions">
+<button type="button" id="allowChoice" class="primary">Enable sound</button>
+<button type="button" id="skipChoice">Skip</button>
+<button type="button" id="locate" class="primary" hidden>Preview my location</button>
+<button type="button" id="confirmSend" class="primary" hidden>Share once for 24 hours</button>
+<button type="button" id="beginLive" hidden>Share live every 5 seconds</button>
+<button type="button" id="cancelBox" hidden>Continue without sharing</button>
+<button type="button" id="withdraw" class="remove" hidden>Delete my shared location</button>
+</div>
+</div>
+</dialog>
+<style>
+#liveNotice{position:fixed;z-index:9;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px 12px 20px;border-radius:22px;width:min(94vw,570px);background:#0b183a;color:#ffefc9;border:1px solid #ffdc89;box-shadow:0 6px 42px #02081eaa}
+#liveNotice[hidden],#liveNotice button[hidden]{display:none}
+#liveNotice span{display:block;font-size:.9rem;color:#e0ebff;margin-top:3px}
+#liveNotice button{background:#ffdd9f;color:#17203d;padding:12px 18px;font-weight:bold;min-height:46px}
+#beginLive{border:1px solid #ffdb8b!important}
+@media(max-width:500px){#liveNotice{font-size:.93rem;padding:12px}#liveNotice button{padding:10px 14px}}
+</style>
+<div id="liveNotice" hidden><div><strong id="liveTitle"></strong><span id="liveText"></span></div><button type="button" id="stopLive">Stop sharing</button></div>
+<script>
+(()=>{
+ const el=id=>document.getElementById(id);
+ const box=el('locationBox'), preview=el('locate'), send=el('confirmSend'), cancel=el('cancelBox'), remove=el('withdraw'), status=el('statusText'), title=el('locationTitle'), start=el('beginLive'),notice=el('liveNotice'),stop=el('stopLive');
+ const info=el('info'),privacy=el('privacy');
+ let point=null,session=0,saving=false,live=null;
+ function message(s,highlight=false){status.textContent=s;status.className=highlight?'preview':''}
+ function hide(){for(const b of [preview,send,start,remove])b.hidden=true}
+ function busy(on){saving=on;for(const b of [preview,send,start,remove,cancel])b.disabled=on}
+ function shared(expiry,mode){
+  hide();point=null;remove.hidden=false;cancel.textContent='Open greeting';showNotice('Location shared','Visible to the site owner until '+new Date(expiry).toLocaleString(),'Delete location');
+  title.textContent=mode==='live'?'Location shared':'Location shared';
+  info.textContent='Your latest point is visible to the site owner.';
+  privacy.textContent=mode==='live'?'You can stop the active session and remove its last point here.':'Use Delete location on the greeting to remove it sooner.';
+  message(mode==='live'?'This point expires within 20 seconds of the last update.':'Expires '+new Date(expiry).toLocaleString(),true);
+ }
+ async function api(method,body,sessionId){
+  const response=await fetch('/api/mine'+(sessionId?'?session='+encodeURIComponent(sessionId):''),{method,headers:{'Content-Type':'application/json','X-Greeting-Action':'location'},body:body?JSON.stringify(body):undefined,cache:'no-store',keepalive:method==='DELETE',signal:method==='DELETE'?undefined:AbortSignal.timeout(11000)});
+  if(!response.ok)throw new Error(String(response.status));
+  return await response.json();
+ }
+ function read(){
+  return new Promise((resolve,reject)=>{
+   if(!navigator.geolocation){reject(new Error('unsupported'));return}
+   navigator.geolocation.getCurrentPosition(({coords,timestamp})=>{
+    if(!Number.isFinite(coords.accuracy)||Date.now()-timestamp>10000){reject(new Error('old'));return}
+    resolve({lat:Number(coords.latitude.toFixed(6)),lon:Number(coords.longitude.toFixed(6)),accuracy:Math.ceil(coords.accuracy)});
+   },reject,{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  });
+ }
+ function showNotice(heading,text,label){
+  notice.hidden=false;el('liveTitle').textContent=heading;el('liveText').textContent=text;stop.textContent=label;
+ }
+ function end(reason){
+  const last=live;if(!last)return;
+  live=null;clearInterval(last.repeat);clearTimeout(last.timer);
+  showNotice('Live sharing stopped',reason+' The last point expires within 20 seconds of the last save.','Dismiss');
+  if(last.id)api('DELETE',null,last.id).catch(()=>{});
+ }
+ stop.onclick=async()=>{
+  if(live){end('Updates have ended.');return}
+  if(stop.textContent==='Delete location'){
+   stop.disabled=true;
+   try{await api('DELETE');showNotice('Location deleted','The point was removed from the dashboard.','Dismiss')}
+   catch{el('liveText').textContent='Deletion failed. Please retry.'}
+   finally{stop.disabled=false}
+   return;
+  }
+  notice.hidden=true;
+ };
+ const leave=()=>{
+  if(live)end('The page was hidden.');
+  if(box.open&&box.dataset.step==='3'&&!saving)box.close();
+ };
+ window.addEventListener('pagehide',leave);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
+ function active(s){
+  if(s!==live)return false;
+  if(document.hidden||Date.now()>=s.limit){end('Session ended.');return false}
+  return true;
+ }
+ async function update(s,first){
+  if(s.pending||!active(s))return;
+  s.pending=true;
+  try{
+   const sample=first||await read();
+   if(!active(s))return;
+   const result=await api(first?'POST':'PATCH',{...sample,consent:'live-visible-5s-15m',id:s.id,ends:s.ends});
+   if(!active(s)){if(first&&result.id)api('DELETE',null,result.id).catch(()=>{});return}
+   if(first){s.id=result.id;s.ends=result.ends}
+   const mins=Math.ceil((s.limit-Date.now())/60000);
+   showNotice('Sharing live with the site owner','Every 5 seconds · '+mins+' min left · Last sent '+new Date().toLocaleTimeString(),'Stop sharing');
+  }catch(e){if(live===s)end(e.message==='410'?'The session expired or was deleted.':'A location or network update failed.')}
+  finally{s.pending=false}
+ }
+ function begin(){
+  if(live||document.hidden)return;
+  const s=live={limit:Date.now()+900000};
+  showNotice('Starting live sharing','Updates every 5 seconds for up to 15 minutes.','Stop sharing');
+  s.timer=setTimeout(()=>end('15-minute limit reached.'),900000);
+  s.repeat=setInterval(()=>update(s),5000);
+  const initial=point;point=null;box.close();update(s,initial);
+ }
+ async function sharingStep(){
+  if(live)return;
+  notice.hidden=true;
+  const attempt=++session;
+  hide();busy(false);point=null;cancel.hidden=false;cancel.textContent='Continue without sharing';title.textContent='Share your precise location with the site owner?';
+  info.textContent='';privacy.textContent='';
+  message('Checking sharing status…');
+  try{
+   const data=await api('GET');
+   if(attempt!==session||!box.open)return;
+   if(data.expires)shared(data.expires,data.mode);
+   else {message('');preview.hidden=false}
+  }catch(e){
+   if(attempt!==session||!box.open)return;
+   message('Sharing is unavailable right now. You can still enjoy the greeting.');
+  }
+ };
+ box.addEventListener('sharingstep',sharingStep);
+ cancel.onclick=()=>box.close();
+ box.oncancel=e=>{if(saving)e.preventDefault()};
+ box.onclose=()=>{session++;point=null;hide();message('')};
+ preview.onclick=async()=>{
+  const attempt=++session;
+  hide();cancel.textContent='Cancel';message('Waiting for your device. Nothing has been sent.');
+  try{
+   const sample=await read();
+   if(attempt!==session||!box.open)return;
+   point=sample;title.textContent='Review your location';
+   info.textContent='Only you can see this preview. The site owner receives your coordinates, accuracy and update time only if you share.';
+   message('Latitude  '+point.lat.toFixed(6)+'\nLongitude  '+point.lon.toFixed(6)+'\nEstimated accuracy  ±'+point.accuracy.toLocaleString()+' m',true);
+   privacy.textContent='Supabase stores your latest point. Send it once for 24 hours or update it every 5 seconds for up to 15 minutes.';
+   send.hidden=start.hidden=false;
+  }catch(e){
+   if(attempt!==session||!box.open)return;
+   if(!navigator.geolocation)message('Location is unavailable. Open this page in a browser over HTTPS or on localhost. Nothing was sent.');
+   else if(e.code===1)message('Location permission is off. You can change it in your browser’s site settings. Nothing was sent.');
+   else message('Could not get your location. Check your device’s location settings or try again. Nothing was sent.');
+   preview.hidden=false;cancel.textContent='Continue without sharing';
+  }
+ };
+ start.onclick=()=>{
+  if(!point||saving)return;
+  if(start.dataset.confirm==='yes'){start.dataset.confirm='';begin();return}
+  title.textContent='Start live sharing?';info.textContent='The site owner will see your precise location every 5 seconds for up to 15 minutes.';
+  privacy.textContent='Stop anytime or leave the page. Only the latest point is kept, and it expires after 20 seconds.';
+  send.hidden=true;start.dataset.confirm='yes';start.textContent='Start sharing for up to 15 minutes';
+ };
+ box.addEventListener('close',()=>{start.dataset.confirm='';start.textContent='Share live every 5 seconds'});
+ send.onclick=async()=>{
+  if(!point||saving)return;
+  busy(true);
+  try{const data=await api('POST',{...point,consent:'one-time-24h'});shared(data.expires,'once');box.close()}
+  catch{hide();point=null;message('Could not confirm delivery. Reload the page to check your entry.');cancel.textContent='Close'}
+  finally{busy(false)}
+ };
+ remove.onclick=async()=>{
+  busy(true);
+  try{await api('DELETE');notice.hidden=true;hide();title.textContent='Location deleted';info.textContent='';privacy.textContent='';message('Your location is no longer on the dashboard.');cancel.textContent='Close'}
+  catch{message('Deletion could not be confirmed. Please try again.')}
+  finally{busy(false)}
+ };
+})();
+</script>

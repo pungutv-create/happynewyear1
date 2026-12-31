@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin setup · New Year 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(150deg,#162f60,#030e27);font:1rem/1.6 system-ui,sans-serif;color:#edf2ff}
+main{max-width:700px;margin:auto;padding:9vh 5vw}h1{font:2.5rem Georgia,serif;color:#fff1c6;line-height:1.1}
+small{color:#ffdb91;font-weight:600;letter-spacing:.12em}a{color:#ffdc90}li{margin-bottom:18px}code{overflow-wrap:anywhere}button{border:none;border-radius:3rem;background:#ffde95;color:#091c42;padding:12px 22px;font:inherit;font-weight:bold;cursor:pointer}footer{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:30px}
+</style>
+</head>
+<body><main><small>2027 · ADMIN</small>
+<h1>Check the connection</h1>
+<p>The greeting works, but location sharing is unavailable while the server cannot reach the configured Supabase project.</p>
+<ol>
+<li>Make sure your <b>happynewyear</b> Supabase project is active.</li>
+<li>Check that the private <code>NY_RENDER_KEY</code> in the Render service exactly matches the same entry in your Supabase Vault. Save any corrections in Render and redeploy.</li>
+<li>Reopen this page. When the connection is ready, the map will appear.</li>
+</ol>
+<p>The database table and cleanup schedule are already set up. No SQL import is required.</p>
+<footer><a href="/">View greeting</a><button id="retry">Check connection</button><button id="logout">Sign out</button></footer>
+<script>
+document.getElementById('retry').onclick=()=>location.reload();
+document.getElementById('logout').onclick=async()=>{
+ const r=await fetch('/api/admin/logout',{method:'POST',headers:{'X-Greeting-Action':'location'}});
+ if(r.ok)location.replace('/admin');
+};
+</script></main></body></html>

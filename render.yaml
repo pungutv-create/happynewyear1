@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: happy-new-year-2027
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build && npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NY_RENDER_KEY
+        sync: false
+      - key: NY_OWNER_CODE
+        generateValue: true

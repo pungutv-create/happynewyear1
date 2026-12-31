@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin sign-in · New Year 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061231 linear-gradient(#071530,#102855);color:#fff8e9;font:1rem/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100svh;padding:22px}
+main{background:#091a3dde;border:1px solid #ffdd8444;border-radius:24px;padding:clamp(22px,5vw,40px);max-width:420px;width:100%;box-shadow:0 12px 70px #0003}
+small{font-size:.875rem;color:#ffdc8b;letter-spacing:.1em}h1{font:normal 2.4rem/1.15 Georgia,serif;margin:14px 0 26px}
+input,button{font:inherit;display:block;width:100%;padding:12px 14px;margin:8px 0 18px;color:inherit;background:#0b2148;border-radius:12px;border:1px solid #516588}button{border:0;background:#ffdb8c;color:#102044;font-weight:600;cursor:pointer;border-radius:30px}a{color:#dbe4ff}p{color:#ffc8b0}
+</style></head><body><main><small>✦ NEW YEAR 2027</small><h1>Admin sign-in</h1>
+<form><label>Admin ID<input required autocomplete="username" id="user"></label><label>Password<input type="password" required autocomplete="current-password" id="pw"></label>
+<label>Render owner code<input type="password" required id="ownerCode" autocomplete="off" spellcheck="false"></label>
+<div style="color:#c4d4f5;font-size:.9rem;margin-top:-9px">Find NY_OWNER_CODE under Environment in your Render service.</div>
+<p role="alert"></p><button>Sign in</button></form><a href="/">View greeting</a></main>
+<script>
+const form=document.querySelector('form');
+form.onsubmit=async e=>{
+ e.preventDefault();const button=form.querySelector('button'),err=form.querySelector('p');button.disabled=true;err.textContent='';
+ try{
+ const res=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json','X-Greeting-Action':'location'},body:JSON.stringify({id:document.querySelector('#user').value.trim(),password:document.querySelector('#pw').value,ownerCode:document.querySelector('#ownerCode').value.trim()})});
+ document.querySelector('#pw').value='';document.querySelector('#ownerCode').value='';
+ if(res.ok)location.replace('/admin');else err.textContent=(await res.json()).error;
+ }catch{err.textContent='Sign-in unavailable. Try again.'}finally{button.disabled=false}
+};
+</script></body></html>

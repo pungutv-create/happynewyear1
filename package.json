@@ -1,0 +1,19 @@
+{
+  "name": "happy-new-year-2027",
+  "private": true,
+  "version": "1.0.0",
+  "description": "New Year greeting, fireworks and optional visitor-controlled location sharing.",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "check": "node --env-file-if-exists=.env scripts/check.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node tests/consent.mjs && node --test tests/site.test.mjs",
+    "dev": "node --env-file-if-exists=.env server.mjs"
+  },
+  "dependencies": {}
+}

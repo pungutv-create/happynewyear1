@@ -1,0 +1,29 @@
+<script>
+(()=>{
+ const el=id=>document.getElementById(id),dialog=el('locationBox'),title=el('locationTitle'),info=el('info'),allow=el('allowChoice'),skip=el('skipChoice');
+ const choose=yes=>{
+  if(dialog.dataset.step==='1'){
+   if(yes&&sound.getAttribute('aria-pressed')==='false')sound.click();
+   dialog.dataset.step='2';title.textContent='Enable fireworks?';
+   info.textContent=sound.getAttribute('aria-pressed')==='true'?'Light up the village with colorful fireworks and firecracker sounds.':'Light up the village with colorful fireworks. Sound will stay off.';
+   allow.textContent='Enable fireworks';title.focus();return;
+  }
+  fireworksEnabled=yes;
+  firecrackerAudio=yes;
+  paint();
+  allow.hidden=skip.hidden=true;dialog.dataset.step='3';
+  dialog.dispatchEvent(new Event('sharingstep'));title.focus();
+ };
+ allow.onclick=()=>choose(true);
+ skip.onclick=()=>choose(false);
+ dialog.addEventListener('cancel',event=>{
+  if(dialog.dataset.step!=='3'){event.preventDefault();choose(false)}
+ });
+ dialog.addEventListener('close',()=>{
+  document.body.classList.remove('awaiting');
+  if(fireworksEnabled&&playing)show.click();
+  show.focus({preventScroll:true});
+ });
+ dialog.showModal();title.focus();
+})();
+</script>
